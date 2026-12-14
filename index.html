@@ -1,0 +1,420 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ArchiveWave — Pengunduh Musik Gratis 1-Klik</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --surface: #15181e;
+    --surface2: #1e232b;
+    --accent: #1db954;
+    --accent-hover: #1ed760;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: rgba(255,255,255,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: radial-gradient(circle at top right, #132a1c 0%, var(--bg) 42%); color: var(--text); min-height: 100vh; padding-bottom: 92px; }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    backdrop-filter: blur(16px); background: rgba(11,13,16,0.82);
+    border-bottom: 1px solid var(--border); padding: 16px 28px;
+  }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 1360px; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: linear-gradient(135deg, #1db954, #0ea5e9);
+    display: grid; place-items: center; font-weight: 800; color: #05130a; font-size: 18px;
+  }
+  .brand h1 { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+  .brand p { font-size: 12px; color: var(--muted); }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; flex: 1; justify-content: flex-end; }
+  input[type="text"], input[type="number"], select {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 14px; border-radius: 999px; font-size: 13px; outline: none;
+  }
+  #searchInput { min-width: 220px; flex: 0 1 280px; }
+  input:focus { border-color: var(--accent); }
+  .dedup-toggle {
+    display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text);
+    background: var(--surface2); border: 1px solid var(--border); padding: 9px 14px; border-radius: 999px; cursor: pointer;
+  }
+  .dedup-toggle input { accent-color: var(--accent); cursor: pointer; }
+  button {
+    border: none; border-radius: 999px; padding: 10px 18px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: transform .15s ease, background .15s ease, opacity .15s ease;
+  }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #041309; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover:not(:disabled) { background: #272d37; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; max-width: 1360px; margin: 14px auto 0; }
+  .tab { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 7px 14px; font-size: 12.5px; }
+  .tab.active { background: var(--text); color: #0b0d10; border-color: var(--text); }
+  main { max-width: 1360px; margin: 22px auto; padding: 0 28px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .toolbar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .stats { font-size: 13px; color: var(--muted); }
+  .stats strong { color: var(--text); }
+  .status-banner {
+    display: none; background: linear-gradient(90deg, rgba(29,185,84,0.16), rgba(14,165,233,0.12));
+    border: 1px solid rgba(29,185,84,0.35); border-radius: 14px; padding: 14px 18px; margin-bottom: 18px;
+  }
+  .status-banner.show { display: block; }
+  .bar-wrap { height: 7px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; margin: 8px 0; }
+  .bar-fill { height: 100%; width: 0%; background: var(--accent); transition: width .25s ease; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    transition: transform .18s ease, background .18s ease, border-color .18s ease;
+  }
+  .card:hover { transform: translateY(-4px); background: var(--surface2); border-color: rgba(255,255,255,0.18); }
+  .cover-box {
+    position: relative; aspect-ratio: 1/1; border-radius: 12px; overflow: hidden;
+    background: linear-gradient(135deg, #1f2937, #0f172a);
+  }
+  .cover-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dl-badge {
+    position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.72);
+    backdrop-filter: blur(6px); padding: 4px 8px; border-radius: 99px; font-size: 11px; color: #e5e7eb;
+  }
+  .card-title { font-size: 14.5px; font-weight: 650; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-sub { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 4px; }
+  .card-actions button { flex: 1; padding: 8px 10px; font-size: 12px; }
+  .pager {
+    display: flex; justify-content: center; align-items: center; gap: 8px;
+    flex-wrap: wrap; margin-top: 28px;
+  }
+  .page-numbers { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .page-btn {
+    min-width: 38px; height: 38px; padding: 0 12px; border-radius: 999px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    font-size: 13px; font-weight: 600;
+  }
+  .page-btn:hover { background: var(--surface2); border-color: rgba(255,255,255,0.22); }
+  .page-btn.active { background: var(--accent); color: #041309; border-color: var(--accent); }
+  .page-dots { color: var(--muted); font-size: 13px; padding: 0 4px; user-select: none; }
+  .jump-box { display: flex; align-items: center; gap: 6px; margin-left: 8px; }
+  .jump-box input { width: 88px; min-width: 88px; padding: 8px 12px; text-align: center; }
+  .jump-box button { padding: 8px 14px; }
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.72); backdrop-filter: blur(6px);
+    z-index: 40; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+    width: 100%; max-width: 620px; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .modal-head { padding: 18px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .modal-body { padding: 14px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .track-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 12px; background: var(--surface2); border-radius: 10px; font-size: 13px;
+  }
+  .player-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+    background: rgba(21,24,30,0.95); backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border); padding: 12px 28px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .player-info { font-size: 13px; min-width: 180px; max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  audio { flex: 1; height: 36px; max-width: 640px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div class="brand">
+      <div class="logo">AW</div>
+      <div>
+        <h1>ArchiveWave Downloader</h1>
+        <p>Auto Tag ID3 + MusicBrainz + Anti-Duplikat — C:\Users\muhri\Downloads\Resonance\navidrome\music</p>
+      </div>
+    </div>
+    <div class="controls">
+      <input id="searchInput" type="text" placeholder="Cari artis, genre, negara (mis: peterpan, jazz, lofi)..." />
+      <label class="dedup-toggle" title="Sembunyikan album dengan judul sama dari pengunggah berbeda">
+        <input type="checkbox" id="dedupCheck" checked onchange="loadCatalog()" />
+        Saring Duplikat
+      </label>
+      <select id="formatSelect">
+        <option value="mp3">Prioritas MP3 (Hemat)</option>
+        <option value="flac">Prioritas FLAC (Lossless)</option>
+        <option value="ogg">Prioritas OGG</option>
+      </select>
+      <button class="btn-primary" onclick="runCustomSearch()">Cari</button>
+      <button class="btn-secondary" onclick="openMusicFolder()">Buka Folder</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="selectPreset(this, 'collection:freemusicarchive AND mediatype:audio')">Global: Free Music Archive</button>
+    <button class="tab" onclick="selectPreset(this, 'collection:netlabels AND mediatype:audio')">Global: Netlabels (CC)</button>
+    <button class="tab" onclick="selectPreset(this, '(&quot;Yes No Wave Music&quot; OR &quot;Yes No Wave&quot;) AND mediatype:audio')">ASEAN / Indonesia: Yes No Wave</button>
+    <button class="tab" onclick="selectPreset(this, '(&quot;Maltine Records&quot; OR &quot;Bunkai-Kei&quot; OR &quot;Starquake&quot;) AND mediatype:audio')">Asia / Jepang / Korea</button>
+    <button class="tab" onclick="selectPreset(this, '(creator:&quot;Nine Inch Nails&quot; OR subject:&quot;creative commons&quot;) AND mediatype:audio')">Koleksi Pilihan (NIN & CC)</button>
+  </div>
+</header>
+
+<main>
+  <div id="statusBanner" class="status-banner">
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;">
+      <strong id="statusTitle">Memproses...</strong>
+      <span id="statusCounts">0 / 0</span>
+    </div>
+    <div class="bar-wrap"><div id="barFill" class="bar-fill"></div></div>
+    <div id="statusLog" style="font-size:12px;color:var(--muted);"></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="stats" id="statsText">Memuat katalog lagu gratis...</div>
+    <div class="toolbar-actions">
+      <button class="btn-secondary" onclick="runLibraryCleanup()">Rapikan Tag ID3 & Hapus Duplikat Lama</button>
+      <button class="btn-primary" id="batchBtn" onclick="downloadAllVisible()">1-Klik Download Semua di Halaman Ini</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="pager">
+    <button class="btn-secondary" id="prevBtn" onclick="goToPage(currentPage - 1)">← Sebelumnya</button>
+    <div class="page-numbers" id="pageNumbers"></div>
+    <button class="btn-secondary" id="nextBtn" onclick="goToPage(currentPage + 1)">Berikutnya →</button>
+    <div class="jump-box">
+      <input id="jumpInput" type="number" min="1" placeholder="Hal..." />
+      <button class="btn-secondary" onclick="jumpToInputPage()">Buka</button>
+    </div>
+  </div>
+</main>
+
+<div id="modalBg" class="modal-bg" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="modalTitle" style="font-size:16px;">Daftar Trek</h3>
+        <p id="modalSub" style="font-size:12px;color:var(--muted);"></p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-primary" id="modalDlBtn">Download Album</button>
+        <button class="btn-secondary" onclick="closeModal()">Tutup</button>
+      </div>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="player-bar">
+  <div class="player-info" id="playerInfo">Pilih "Pratinjau" pada lagu untuk mendengar langsung</div>
+  <audio id="audioPlayer" controls></audio>
+</div>
+
+<script>
+const ROWS_PER_PAGE = 24;
+const MAX_API_PAGES = 417;
+let currentQuery = 'collection:freemusicarchive AND mediatype:audio';
+let currentPage = 1;
+let totalPages = 1;
+let visibleDocs = [];
+
+async function loadCatalog() {
+  const grid = document.getElementById('grid');
+  const dedup = document.getElementById('dedupCheck').checked ? '1' : '0';
+  grid.innerHTML = '<div style="color:var(--muted);padding:20px;">Mengambil data dari Internet Archive...</div>';
+  const res = await fetch(`/api/search?q=${encodeURIComponent(currentQuery)}&page=${currentPage}&rows=${ROWS_PER_PAGE}&dedup=${dedup}`);
+  const data = await res.json();
+  if (data.error) {
+    grid.innerHTML = `<div style="color:#f87171;">Error: ${data.error}</div>`;
+    return;
+  }
+  visibleDocs = data.docs || [];
+  const numFound = Number(data.numFound || 0);
+  totalPages = Math.max(1, Math.min(MAX_API_PAGES, Math.ceil(numFound / ROWS_PER_PAGE)));
+
+  document.getElementById('statsText').innerHTML =
+    `Ditemukan <strong>${numFound.toLocaleString('id-ID')}</strong> rekaman • Halaman <strong>${currentPage}</strong> dari <strong>${totalPages}</strong>`;
+
+  renderPagination();
+
+  grid.innerHTML = visibleDocs.map(item => `
+    <div class="card">
+      <div class="cover-box">
+        <img src="${item.cover}" alt="" loading="lazy" onerror="this.style.display='none'">
+        <div class="dl-badge">⬇ ${Number(item.downloads || 0).toLocaleString('id-ID')}</div>
+      </div>
+      <div class="card-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+      <div class="card-sub" title="${escapeHtml(item.creator)}">${escapeHtml(item.creator)}</div>
+      <div class="card-actions">
+        <button class="btn-primary" onclick="downloadItems(['${escapeJs(item.id)}'])">1-Klik Unduh</button>
+        <button class="btn-secondary" onclick="openTracks('${escapeJs(item.id)}')">Lagu</button>
+      </div>
+    </div>
+  `).join('') || '<div style="color:var(--muted);">Tidak ada hasil ditemukan.</div>';
+}
+
+function renderPagination() {
+  const container = document.getElementById('pageNumbers');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const jumpInput = document.getElementById('jumpInput');
+
+  prevBtn.disabled = currentPage <= 1;
+  nextBtn.disabled = currentPage >= totalPages;
+  jumpInput.max = totalPages;
+
+  const pages = new Set([1, totalPages]);
+  for (let i = currentPage - 2; i <= currentPage + 2; i++) {
+    if (i >= 1 && i <= totalPages) pages.add(i);
+  }
+  const sorted = Array.from(pages).sort((a, b) => a - b);
+
+  let html = '';
+  let last = 0;
+  for (const p of sorted) {
+    if (last && p - last > 1) {
+      html += '<span class="page-dots">...</span>';
+    }
+    html += `<button class="page-btn ${p === currentPage ? 'active' : ''}" onclick="goToPage(${p})">${p}</button>`;
+    last = p;
+  }
+  container.innerHTML = html;
+}
+
+function goToPage(target) {
+  const page = Math.max(1, Math.min(totalPages, Number(target) || 1));
+  if (page === currentPage) return;
+  currentPage = page;
+  loadCatalog();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function jumpToInputPage() {
+  const val = parseInt(document.getElementById('jumpInput').value, 10);
+  if (!isNaN(val)) {
+    goToPage(val);
+    document.getElementById('jumpInput').value = '';
+  }
+}
+
+document.getElementById('jumpInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') jumpToInputPage();
+});
+
+function selectPreset(btn, q) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  currentQuery = q;
+  currentPage = 1;
+  loadCatalog();
+}
+
+function runCustomSearch() {
+  const val = document.getElementById('searchInput').value.trim();
+  if (!val) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  currentQuery = `(${val}) AND mediatype:audio`;
+  currentPage = 1;
+  loadCatalog();
+}
+
+document.getElementById('searchInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runCustomSearch();
+});
+
+async function downloadItems(ids) {
+  if (!ids.length) return;
+  const fmt = document.getElementById('formatSelect').value;
+  const res = await fetch('/api/download', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ items: ids, format: fmt })
+  });
+  if (res.status === 409) {
+    alert('Proses sebelumnya masih berjalan, tunggu sebentar.');
+    return;
+  }
+  document.getElementById('statusBanner').classList.add('show');
+  pollStatus();
+}
+
+async function runLibraryCleanup() {
+  if (!confirm('Hapus folder album duplikat di folder musik dan rapikan Tag ID3 seluruh lagu lama?')) return;
+  const res = await fetch('/api/cleanup', { method: 'POST' });
+  if (res.status === 409) {
+    alert('Proses lain sedang berjalan, tunggu sebentar.');
+    return;
+  }
+  document.getElementById('statusBanner').classList.add('show');
+  pollStatus();
+}
+
+function downloadAllVisible() {
+  const ids = visibleDocs.map(d => d.id);
+  downloadItems(ids);
+}
+
+let pollTimer = null;
+async function pollStatus() {
+  if (pollTimer) clearTimeout(pollTimer);
+  const res = await fetch('/api/status');
+  const s = await res.json();
+  document.getElementById('statusBanner').classList.add('show');
+  document.getElementById('statusTitle').textContent = s.current_task;
+  document.getElementById('statusCounts').textContent =
+    `Item: ${s.done_items}/${s.total_items} | Diproses: ${s.downloaded_files} | Lewati/Hapus: ${s.skipped_files}`;
+  const pct = s.total_items ? Math.round((s.done_items / s.total_items) * 100) : 0;
+  document.getElementById('barFill').style.width = `${pct}%`;
+  document.getElementById('statusLog').textContent = (s.logs && s.logs[0]) ? s.logs[0] : '';
+  if (s.active) {
+    pollTimer = setTimeout(pollStatus, 800);
+  }
+}
+
+async function openTracks(id) {
+  const fmt = document.getElementById('formatSelect').value;
+  document.getElementById('modalBg').classList.add('open');
+  document.getElementById('modalTitle').textContent = 'Memuat daftar lagu...';
+  document.getElementById('modalSub').textContent = id;
+  document.getElementById('modalBody').innerHTML = '';
+  document.getElementById('modalDlBtn').onclick = () => { closeModal(); downloadItems([id]); };
+
+  const res = await fetch(`/api/tracks?id=${encodeURIComponent(id)}&pref=${fmt}`);
+  const data = await res.json();
+  document.getElementById('modalTitle').textContent = data.title || id;
+  document.getElementById('modalSub').textContent = `${data.creator || ''} ${data.license ? '• ' + data.license : ''}`;
+  document.getElementById('modalBody').innerHTML = (data.tracks || []).map(t => `
+    <div class="track-row">
+      <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+        <strong>${escapeHtml(t.name)}</strong>
+        <span style="color:var(--muted);font-size:11px;margin-left:6px;">(${escapeHtml(t.format)})</span>
+      </div>
+      <button class="btn-secondary" onclick="playPreview('${escapeJs(t.url)}', '${escapeJs(t.name)}')">▶ Putar</button>
+    </div>
+  `).join('') || '<div style="color:var(--muted);">Tidak ditemukan file audio terbuka.</div>';
+}
+
+function playPreview(url, name) {
+  const player = document.getElementById('audioPlayer');
+  document.getElementById('playerInfo').textContent = `Memutar: ${name}`;
+  player.src = url;
+  player.play();
+}
+
+function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+function openMusicFolder() { fetch('/api/open-folder', { method: 'POST' }); }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function escapeJs(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+
+loadCatalog();
+pollStatus();
+</script>
+</body>
+</html>
+
